@@ -2,6 +2,10 @@
 
 Listlify is a React todo application with an Express API, MongoDB persistence, and JWT authentication.
 
+## Preview
+
+![Listlify todo list](client/todo.png)
+
 ## Project Layout
 
 ```text

@@ -6,7 +6,19 @@ let databasePromise
 
 export const getDatabase = async () => {
   if (!databasePromise) {
-    databasePromise = mongoClient.connect().then((client) => client.db(databaseName))
+    databasePromise = mongoClient.connect().then(async (client) => {
+      const database = client.db(databaseName)
+      await Promise.all([
+        database.collection('users').createIndex({ email: 1 }, { unique: true }),
+        database.collection('todos').createIndex({ userId: 1, createdAt: 1 }),
+      ])
+      return database
+    })
   }
   return databasePromise
+}
+
+export const closeDatabase = async () => {
+  await mongoClient.close()
+  databasePromise = undefined
 }

@@ -1,51 +1,75 @@
-import { useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Icon from '../assets/todo_icon.png'
+import { createTodo, getTodos, removeCompletedTodos, removeTodo, updateTodo } from '../api'
 import TodoItems from './TodoItems'
-import useLocalStorage from '../hooks/useLocalStorage'
 
-const Todo = () => {
-    const [todoList, setTodoList] = useLocalStorage("todos", []);
+const Todo = ({ session, onSignOut }) => {
+    const [todoList, setTodoList] = useState([]);
+    const [isLoading, setIsLoading] = useState(true);
+    const [error, setError] = useState('');
     const inputRef = useRef();
+    const token = session.token;
 
-    const add = (e) => {
+    useEffect(() => {
+        getTodos(token)
+            .then(setTodoList)
+            .catch((requestError) => {
+                if (requestError.status === 401) onSignOut();
+                else setError(requestError.message);
+            })
+            .finally(() => setIsLoading(false));
+    }, [token, onSignOut]);
+
+    const add = async (e) => {
         e?.preventDefault();
         const inputText = inputRef.current.value.trim();
         if (inputText === "") return;
-        const newTodo = {
-            id: Date.now(),
-            text: inputText,
-            isComplete: false
-        };
-        setTodoList((prev) => [...prev, newTodo]);
-        inputRef.current.value = "";
-        inputRef.current.focus();
+        try {
+            const newTodo = await createTodo(token, inputText);
+            setTodoList((prev) => [...prev, newTodo]);
+            inputRef.current.value = "";
+            inputRef.current.focus();
+        } catch (requestError) {
+            setError(requestError.message);
+        }
     };
 
-    const deleteTodo = (id) => {
-        setTodoList((prevTodo) => {
-            return prevTodo.filter((todo) => todo.id !== id)
-        });
+    const deleteTodo = async (id) => {
+        try {
+            await removeTodo(token, id);
+            setTodoList((prevTodo) => prevTodo.filter((todo) => todo.id !== id));
+        } catch (requestError) {
+            setError(requestError.message);
+        }
     }
 
-    const toggle = (id) => {
-        setTodoList((prevTodo) => {
-            return prevTodo.map((todo) => {
-                if (todo.id === id) {
-                    return { ...todo, isComplete: !todo.isComplete };
-                }
-                return todo;
-            })
-        });
+    const toggle = async (id) => {
+        const todo = todoList.find((item) => item.id === id);
+        if (!todo) return;
+        try {
+            const updatedTodo = await updateTodo(token, id, { isComplete: !todo.isComplete });
+            setTodoList((prevTodo) => prevTodo.map((item) => item.id === id ? updatedTodo : item));
+        } catch (requestError) {
+            setError(requestError.message);
+        }
     }
 
-    const editTodo = (id, newText) => {
-        setTodoList((prev) => prev.map((todo) => 
-            todo.id === id ? { ...todo, text: newText } : todo
-        ));
+    const editTodo = async (id, newText) => {
+        try {
+            const updatedTodo = await updateTodo(token, id, { text: newText });
+            setTodoList((prev) => prev.map((todo) => todo.id === id ? updatedTodo : todo));
+        } catch (requestError) {
+            setError(requestError.message);
+        }
     };
 
-    const clearCompleted = () => {
-        setTodoList((prev) => prev.filter(todo => !todo.isComplete));
+    const clearCompleted = async () => {
+        try {
+            await removeCompletedTodos(token);
+            setTodoList((prev) => prev.filter(todo => !todo.isComplete));
+        } catch (requestError) {
+            setError(requestError.message);
+        }
     };
 
     const sortedTodoList = [...todoList].sort((a, b) => {
@@ -59,15 +83,22 @@ const Todo = () => {
             <div className='flex items-center mt-7 gap-2'>
                 <img src={Icon} alt="Todo Icon" className='w-8' />
                 <h1 className='text-3xl font-semibold'>To-Do List</h1>
-                <p className='text-slate-500 border-b-neutral-950'>
-                    {new Date().toLocaleDateString('en-IN', {
-                        weekday: 'long',
-                        year: 'numeric',
-                        month: 'long',
-                        day: 'numeric'
-                    })}
-                </p>
+                <div className='ml-auto flex shrink-0 flex-col items-end gap-1'>
+                    <p className='text-right text-slate-500 border-b-neutral-950'>
+                        {new Date().toLocaleDateString('en-IN', {
+                            weekday: 'long',
+                            year: 'numeric',
+                            month: 'long',
+                            day: 'numeric'
+                        })}
+                    </p>
+                    <button onClick={onSignOut} className='w-20 text-center text-sm text-slate-500 underline underline-offset-4 hover:text-orange-600'>
+                        Sign out
+                    </button>
+                </div>
             </div>
+
+            {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
 
             {/* Input Box */}
             <form onSubmit={add} className='flex items-center my-7 bg-gray-200 rounded-full'>
@@ -88,7 +119,9 @@ const Todo = () => {
 
             {/* ToDo List */}
             <div className='flex-1 min-h-[200px] max-h-[320px] overflow-y-auto overflow-x-hidden py-3'>
-                {sortedTodoList.length === 0 ? (
+                {isLoading ? (
+                    <p className="mt-10 text-center text-slate-500">Loading tasks...</p>
+                ) : sortedTodoList.length === 0 ? (
                     <div className="flex flex-col items-center justify-center h-full text-slate-500 mt-10 text-center px-4 transition-opacity duration-300">
                         <p className="text-lg">All caught up! ✨</p>
                         <p className="text-sm mt-1 opacity-70">Add a new task above.</p>

@@ -5,7 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "node --watch index.js",
-    "start": "node index.js"
+    "start": "node index.js",
+    "test": "node --test",
+    "test:unit": "node --test test/security-and-utils.test.js",
+    "test:integration": "node --test test/api.integration.test.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",

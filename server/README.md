@@ -14,6 +14,14 @@ npm run dev
 
 The API listens on `http://localhost:5000`. The Vite client proxies `/api` requests to it during development.
 
+## Tests
+
+```sh
+npm test
+```
+
+The suite includes unit tests and a MongoDB-backed API integration test. Run `npm run test:unit` for unit tests only or `npm run test:integration` for the API flow. MongoDB must be running for the integration test.
+
 ## Structure
 
 - `config/` - environment validation and MongoDB connection setup

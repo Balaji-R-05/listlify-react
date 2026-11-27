@@ -1,6 +1,9 @@
+name: listlify
+
 services:
   mongo:
     image: mongo:8
+    container_name: listlify-mongo
     restart: unless-stopped
     ports:
       - "27017:27017"
@@ -17,6 +20,7 @@ services:
       context: ./server
       dockerfile: Dockerfile.server
       target: development
+    container_name: listlify-server
     ports:
       - "5000:5000"
     volumes:
@@ -37,6 +41,7 @@ services:
       context: ./client
       dockerfile: Dockerfile.client
       target: development
+    container_name: listlify-client
     ports:
       - "5173:5173"
     volumes:

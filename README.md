@@ -4,7 +4,8 @@ Listlify is a React todo application with an Express API, MongoDB persistence, a
 
 ## Preview
 
-![Listlify todo list](client/todo.png)
+![Listlify todo list](images/todo-list.png)
+![Listlify sign up](images/auth.png)
 
 ## Project Layout
 
